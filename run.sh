@@ -20,12 +20,12 @@ stop_all() {
 
 case "${1:-}" in
 build)
-  mkdir -p build/FanCtl.app/Contents/MacOS
+  mkdir -p build/FanCtl.app/Contents/MacOS build/FanCtl.app/Contents/Resources
   T="arm64-apple-macos14.0"      # 不指定的話只能在編譯機同版或更新的 macOS 執行
   clang -target $T -O2 -Wall -Wextra -Werror -c src/smc.c -o build/smc.o
   swiftc -target $T -O -import-objc-header src/smc.h src/{main,Control,Status,Hardware}.swift build/smc.o -framework IOKit -o build/fanctld
   swiftc -target $T -O app/main.swift src/Status.swift -o build/FanCtl.app/Contents/MacOS/FanCtl
-  cp deploy/Info.plist build/FanCtl.app/Contents/
+  cp deploy/Info.plist build/FanCtl.app/Contents/; cp deploy/AppIcon.icns build/FanCtl.app/Contents/Resources/
   codesign --force -s - build/FanCtl.app
   echo "編譯完成" ;;
 test)
