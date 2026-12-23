@@ -1,0 +1,29 @@
+# 每次 push／PR 編譯並測試；推 v* 標籤時另外打包並建立 Release。
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 15
+    permissions:
+      contents: write   # 只有標籤那一步用來建立 Release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ./run.sh test
+      - run: ./run.sh package
+        env:
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
+      - name: 建立 Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" build/dist/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes-file docs/release-notes.md
